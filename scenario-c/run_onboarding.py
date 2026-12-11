@@ -8,13 +8,15 @@ Usage (from repo root):
 
 import json
 import os
+import sys
 from pathlib import Path
 
 from anthropic import Anthropic
 from dotenv import load_dotenv
 
 HERE = Path(__file__).parent
-OUTPUT_DIR = HERE / "outputs"
+# Optional label keeps each run's documents apart: python run_onboarding.py v2-firm-voice
+OUTPUT_DIR = HERE / "outputs" / (sys.argv[1] if len(sys.argv) > 1 else "latest")
 INPUTS = [
     HERE / "synthetic-data" / "new-hire-profile.md",
     HERE / "synthetic-data" / "buddy-pool.json",
@@ -80,7 +82,7 @@ def main() -> None:
                 print("\n\n[swarm finished]")
                 break
 
-    OUTPUT_DIR.mkdir(exist_ok=True)
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     (OUTPUT_DIR / "coordinator-transcript.txt").write_text("".join(parts), encoding="utf-8")
 
     files = client.beta.files.list(scope_id=session.id, betas=["managed-agents-2026-04-01"])

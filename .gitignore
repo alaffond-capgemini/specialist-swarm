@@ -5,3 +5,4 @@
 .skill_ids.json
 outputs/
 __pycache__/
+.state.json

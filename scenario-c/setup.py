@@ -135,7 +135,7 @@ def main() -> None:
         state["skills"][spec["skill"]] = skill_id
         agent_id = state["specialists"][spec["key"]]
         current = client.beta.agents.retrieve(agent_id)
-        if any(s.get("skill_id") == skill_id for s in (current.skills or [])):
+        if any(getattr(s, "skill_id", None) == skill_id for s in (current.skills or [])):
             continue
         client.beta.agents.update(
             agent_id, version=current.version,
@@ -160,6 +160,25 @@ def main() -> None:
         state["coordinator_id"] = coord.id
         STATE.write_text(json.dumps(state, indent=2))
     print(f"Coordinator: {state['coordinator_id']}")
+
+    # 5. Firm-voice skill (S1) attached to the coordinator, who writes the final doc
+    voice_dir = HERE.parent / "skills" / "your-firm-voice"
+    voice_title = "Capgemini Firm Voice"
+    voice_id = existing.get(voice_title) or client.beta.skills.create(
+        display_name=voice_title, files=files_from_dir(str(voice_dir))
+    ).id
+    state["skills"]["your-firm-voice"] = voice_id
+    coord = client.beta.agents.retrieve(state["coordinator_id"])
+    if any(getattr(s, "skill_id", None) == voice_id for s in (coord.skills or [])):
+        print("Voice skill already attached to coordinator")
+    else:
+        client.beta.agents.update(
+            state["coordinator_id"], version=coord.version,
+            skills=list(coord.skills or [])
+            + [{"type": "custom", "skill_id": voice_id, "version": "latest"}],
+        )
+        print(f"Voice skill {voice_id} attached to coordinator")
+    STATE.write_text(json.dumps(state, indent=2))
     print("\nNext: python scenario-c/run_onboarding.py")
 
 
