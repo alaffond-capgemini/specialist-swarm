@@ -1,0 +1,7 @@
+[
+  {"name": "Sophie Bernard", "team": "Data Platform", "level": "L5", "location": "Paris", "tenure_months": 30, "buddies_so_far": 2, "languages": ["French", "English"], "interests": ["trail running", "open source"], "available": true},
+  {"name": "Marc Lefèvre", "team": "Data Platform", "level": "L4", "location": "Paris", "tenure_months": 14, "buddies_so_far": 0, "languages": ["French", "English"], "interests": ["cycling", "gaming"], "available": true},
+  {"name": "Aisha Khan", "team": "Data Platform", "level": "L6", "location": "London", "tenure_months": 52, "buddies_so_far": 5, "languages": ["English"], "interests": ["mentoring", "climbing"], "available": true},
+  {"name": "Thomas Girard", "team": "Analytics Engineering", "level": "L5", "location": "Paris", "tenure_months": 26, "buddies_so_far": 1, "languages": ["French", "English"], "interests": ["trail running", "cooking"], "available": false},
+  {"name": "Léa Moreau", "team": "Data Platform", "level": "L5", "location": "Paris", "tenure_months": 8, "buddies_so_far": 0, "languages": ["French", "English"], "interests": ["photography"], "available": true}
+]

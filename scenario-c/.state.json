@@ -1,0 +1,17 @@
+{
+  "environment_id": "env_01CQyf4RGuS6az6TK5YVxpfS",
+  "specialists": {
+    "recruiter": "agent_016vuZPvoCJTFuvndsL1W4zN",
+    "it": "agent_01SR1YCffonRhTMV6EBxt9cH",
+    "buddy": "agent_01Bz8MDXEp1fuHiRf7kABhq6",
+    "welcome": "agent_016F5EiihcRc8YAow3yGhtwS"
+  },
+  "skills": {
+    "offer-and-references": "skill_015s3XF52aL8ugoeKirWbwQJ",
+    "it-provisioning": "skill_012g245b738iXM2BrruPuEFg",
+    "buddy-matching": "skill_011cx6uwohLinX86qdwBWRcm",
+    "welcome-packet": "skill_017SDfZ4RfPxb89Br2ZnGF73"
+  },
+  "coordinator_id": "agent_01QcAz1VxYzKvrijmRKSMxDs",
+  "last_session_id": "sesn_01B19xL6Dtunbg5aVxrANZSN"
+}

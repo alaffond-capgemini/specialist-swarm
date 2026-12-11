@@ -1,0 +1,7 @@
+.venv/
+.env
+.*_id
+.*_ids.json
+.skill_ids.json
+outputs/
+__pycache__/
