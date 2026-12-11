@@ -1,0 +1,612 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Avengers Onboarding Swarm</title>
+<style>
+  :root {
+    --bg: #07090f; --panel: #0f1320; --line: #1d2438; --text: #e8ecf4; --muted: #8a93a8;
+    --red: #e23636; --gold: #f0b429; --blue: #4fc3f7; --green: #3ddc84;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--text); background: var(--bg);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    background-image:
+      radial-gradient(circle at 50% 25%, rgba(226,54,54,.13), transparent 55%),
+      radial-gradient(circle at 85% 90%, rgba(79,195,247,.07), transparent 45%);
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; padding: 12px 24px; flex-wrap: wrap;
+    border-bottom: 2px solid var(--red); background: linear-gradient(90deg, #160709, #07090f 60%);
+  }
+  header svg { flex: none; }
+  h1 { margin: 0; font-size: 21px; letter-spacing: .22em; text-transform: uppercase; }
+  h1 span { color: var(--red); }
+  .sub { color: var(--muted); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+  .tabs { margin-left: auto; display: flex; gap: 6px; }
+  button, select {
+    background: #151b2c; color: var(--text); border: 1px solid #2a3350; border-radius: 6px;
+    padding: 8px 14px; font: inherit; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; cursor: pointer;
+  }
+  button:hover { filter: brightness(1.25); }
+  button:disabled { opacity: .35; cursor: not-allowed; }
+  .tab.active { background: var(--red); border-color: var(--red); font-weight: 700; }
+  button.primary { background: var(--red); border-color: var(--red); font-weight: 700; }
+  .controls { display: flex; gap: 10px; align-items: center; padding: 12px 24px; flex-wrap: wrap; }
+  .bar { flex: 1; min-width: 160px; height: 6px; background: #151b2c; border-radius: 3px; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--red), var(--gold)); }
+  .hint { color: var(--muted); font-size: 12px; }
+  .view { display: none; padding: 0 24px; }
+  .view.show { display: block; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .arena, .panel, .stage, .log { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; }
+  .arena { position: relative; overflow: hidden; }
+  .arena.after { border-color: #23462f; }
+  .arena-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .badge { font-size: 11px; font-weight: 800; letter-spacing: .16em; padding: 4px 8px; border-radius: 4px; text-transform: uppercase; }
+  .badge.before { background: rgba(226,54,54,.18); color: #ff8a80; }
+  .badge.after { background: rgba(61,220,132,.15); color: var(--green); }
+  .phase { color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+  .clock { margin-left: auto; font-size: 26px; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .arena svg, .stage svg { width: 100%; height: auto; display: block; aspect-ratio: 900 / 600; }
+  .ticker { padding: 9px 14px; font-size: 12px; color: #c6cde0; border-top: 1px solid var(--line); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 36px; }
+  .finish { position: absolute; inset: 53px 0 37px 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgba(7,9,15,.74); }
+  .finish.show { display: flex; animation: rise .5s ease-out; }
+  .finish strong { font-size: 24px; letter-spacing: .24em; color: var(--green); }
+  .finish span { font-size: 58px; font-weight: 900; color: var(--gold); font-variant-numeric: tabular-nums; }
+  .finish em { color: var(--muted); font-style: normal; font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+  .single { display: grid; grid-template-columns: 1fr 380px; gap: 16px; }
+  .log { display: flex; flex-direction: column; max-height: 680px; }
+  .panel h2, .log h2, .debrief h2 { margin: 0; padding: 12px 16px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); border-bottom: 1px solid var(--line); }
+  #feed { overflow-y: auto; padding: 8px 12px; flex: 1; font-size: 13px; }
+  .entry { padding: 7px 8px; border-left: 3px solid var(--line); margin: 6px 0; background: rgba(255,255,255,.02); animation: slide .35s ease-out; }
+  .entry .who { font-weight: 700; letter-spacing: .06em; font-size: 11px; text-transform: uppercase; }
+  .entry .txt { color: #c6cde0; margin-top: 3px; line-height: 1.4; word-break: break-word; }
+  .entry.out { border-color: var(--red); } .entry.out .who { color: var(--red); }
+  .entry.back { border-color: var(--gold); } .entry.back .who { color: var(--gold); }
+  .entry.tool { border-color: var(--blue); } .entry.tool .who { color: var(--blue); }
+  .entry.think { border-color: #ff8a65; } .entry.think .who { color: #ff8a65; }
+  .entry.sys { border-color: var(--muted); } .entry.sys .who { color: var(--muted); }
+  .entry.win { border-color: var(--green); } .entry.win .who { color: var(--green); }
+  @keyframes slide { from { opacity: 0; transform: translateX(12px); } }
+  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  .section { padding: 16px 24px 0; }
+  .grid2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
+  #gantt { width: 100%; height: auto; display: block; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; padding: 8px 16px 14px; color: var(--muted); font-size: 12px; }
+  .legend i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  table.kpi { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .kpi th, .kpi td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; }
+  .kpi th:first-child, .kpi td:first-child { text-align: left; }
+  .kpi th { color: var(--muted); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 600; }
+  .kpi td small { display: block; color: var(--muted); font-size: 11px; }
+  .kpi tr.hero-row td { font-size: 15px; font-weight: 800; }
+  .good { color: var(--green); font-weight: 700; } .bad { color: #ff6b6b; font-weight: 700; } .neutral { color: var(--muted); }
+  .levers { display: grid; gap: 10px; padding: 12px; }
+  .lever { display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255,255,255,.02); }
+  .lever .ico { font-size: 22px; text-align: center; }
+  .lever b { display: block; font-size: 13px; letter-spacing: .04em; }
+  .lever p { margin: 3px 0 0; color: #aab3c7; font-size: 12px; line-height: 1.4; }
+  .lever .m { text-align: right; font-size: 12px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .lever .m span { display: block; color: var(--muted); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; }
+  .debrief { margin: 16px 24px 32px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; display: none; }
+  .debrief.show { display: block; animation: rise .6s ease-out; }
+  .banner { text-align: center; padding: 22px 16px 6px; }
+  .banner strong { font-size: 32px; letter-spacing: .3em; color: var(--red); text-shadow: 0 0 24px rgba(226,54,54,.6); }
+  .banner p { color: var(--muted); margin: 8px 0 0; }
+  .jokecols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 16px; }
+  .jokecols h3 { margin: 0 0 10px; font-size: 12px; letter-spacing: .18em; text-transform: uppercase; }
+  .joke { border: 1px solid #3a2a10; background: linear-gradient(160deg, #1a1408, #0f1320); border-radius: 10px; padding: 14px 16px; margin-bottom: 12px; }
+  .joke .tag { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--gold); }
+  .joke blockquote { margin: 8px 0 0; font-size: 14px; line-height: 1.5; }
+  .joke mark { background: rgba(240,180,41,.25); color: #ffd772; padding: 0 2px; border-radius: 2px; }
+  .note { color: var(--muted); font-size: 12px; padding: 0 16px 16px; }
+  /* graph */
+  .edge { stroke: #232b42; stroke-width: 2; }
+  .edge.out { stroke: var(--red); stroke-dasharray: 8 6; animation: dash .8s linear infinite; }
+  .edge.back { stroke: var(--gold); stroke-dasharray: 8 6; animation: dash .8s linear infinite reverse; }
+  @keyframes dash { to { stroke-dashoffset: -28; } }
+  .node { opacity: .35; transition: opacity .5s; }
+  .node.on { opacity: 1; }
+  .node .ring { fill: none; stroke-width: 3; stroke-dasharray: 18 10; transform-box: fill-box; transform-origin: center; }
+  .node.busy .ring { animation: spin 2.4s linear infinite; }
+  .node.done .ring { stroke: var(--gold) !important; stroke-dasharray: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .node .disc { fill: #10162a; stroke: #2a3350; stroke-width: 2; }
+  .node .glyph { font-size: 30px; text-anchor: middle; dominant-baseline: central; fill: var(--text); }
+  .node .hero { font-size: 16px; font-weight: 800; letter-spacing: .14em; text-anchor: middle; text-transform: uppercase; fill: var(--text); }
+  .node .role { font-size: 12px; text-anchor: middle; fill: var(--muted); }
+  .node .status { font-size: 13px; font-weight: 700; letter-spacing: .1em; text-anchor: middle; text-transform: uppercase; }
+  .pulse { fill: none; stroke-width: 2; animation: pulse 1s ease-out forwards; transform-box: fill-box; transform-origin: center; }
+  @keyframes pulse { from { opacity: 1; transform: scale(.6); } to { opacity: 0; transform: scale(1.8); } }
+  /* gantt */
+  .g-title { font-size: 13px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+  .g-title.before { fill: #ff8a80; } .g-title.after { fill: var(--green); }
+  .g-label { font-size: 12px; fill: #c6cde0; }
+  .g-label tspan { fill: var(--muted); }
+  .g-row { fill: rgba(255,255,255,.025); }
+  .g-grid { stroke: #1a2136; stroke-width: 1; }
+  .g-axis { font-size: 11px; fill: var(--muted); text-anchor: middle; }
+  .g-val { font-size: 11px; fill: #e8ecf4; font-weight: 600; }
+  .g-in { font-size: 11px; fill: #fff; font-weight: 700; }
+  .g-finish { stroke: var(--green); stroke-width: 2; stroke-dasharray: 4 3; }
+  .g-finish-t { font-size: 12px; fill: var(--green); font-weight: 800; }
+  .g-playhead { stroke: var(--gold); stroke-width: 2; }
+  @media (max-width: 1100px) { .duo, .single, .grid2, .jokecols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="hex" width="28" height="48" patternUnits="userSpaceOnUse" patternTransform="scale(1.2)">
+      <path d="M14 0 L28 8 L28 24 L14 32 L0 24 L0 8 Z M14 32 L14 48" fill="none" stroke="#141a2b" stroke-width="1"/>
+    </pattern>
+  </defs>
+</svg>
+
+<header>
+  <svg width="52" height="52" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="#e23636"/><circle cx="50" cy="50" r="36" fill="#f4f4f4"/>
+    <circle cx="50" cy="50" r="26" fill="#e23636"/><circle cx="50" cy="50" r="17" fill="#1f4fd1"/>
+    <polygon points="50,35 54,46 66,46 56,53 60,65 50,58 40,65 44,53 34,46 46,46" fill="#f4f4f4"/>
+  </svg>
+  <div>
+    <h1>Avengers <span>//</span> Onboarding Initiative</h1>
+    <div class="sub">Mission : day-1 readiness — Camille Durand · avant / après optimisation</div>
+  </div>
+  <div class="tabs">
+    <button class="tab" data-mode="race">⚔ Course avant / après</button>
+    <button class="tab" data-mode="before">Avant · v2</button>
+    <button class="tab" data-mode="after">Après · v3</button>
+  </div>
+</header>
+
+<div class="controls">
+  <button class="primary" id="play">▶ Avengers, rassemblement !</button>
+  <button id="restart">↺ Rejouer</button>
+  <select id="speed" title="Vitesse de relecture (temps réel accéléré)">
+    <option value="5">Temps réel ×5</option><option value="10" selected>Temps réel ×10</option>
+    <option value="20">Temps réel ×20</option><option value="40">Temps réel ×40</option>
+  </select>
+  <div class="bar"><div id="progress"></div></div>
+  <span class="hint" id="clockhint">0 s</span>
+  <button id="skip">Debrief ⏭</button>
+</div>
+
+<section class="view" id="race-view">
+  <div class="duo">
+    <div class="arena before" id="arena-before">
+      <div class="arena-head"><span class="badge before">Avant · v2</span><span class="phase"></span><span class="clock">0 s</span></div>
+      <svg viewBox="0 0 900 600"></svg>
+      <div class="ticker"></div>
+      <div class="finish"></div>
+    </div>
+    <div class="arena after" id="arena-after">
+      <div class="arena-head"><span class="badge after">Après · v3 optimisé</span><span class="phase"></span><span class="clock">0 s</span></div>
+      <svg viewBox="0 0 900 600"></svg>
+      <div class="ticker"></div>
+      <div class="finish"></div>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="single-view">
+  <div class="single">
+    <div class="stage arena">
+      <div class="arena-head"><span class="badge" id="single-badge"></span><span class="phase" id="single-phase"></span><span class="clock" id="single-clock">0 s</span></div>
+      <svg id="graph" viewBox="0 0 900 600"></svg>
+    </div>
+    <div class="log"><h2>S.H.I.E.L.D. comms log</h2><div id="feed"></div></div>
+  </div>
+</section>
+
+<div class="section">
+  <div class="panel">
+    <h2>Chronologie réelle — même échelle de temps</h2>
+    <svg id="gantt"></svg>
+    <div class="legend">
+      <span><i style="background:#e23636"></i>Requête Opus de Nick Fury (plus foncé = plus de tokens écrits)</span>
+      <span><i style="background:#4fc3f7"></i>Appel d'outil</span>
+      <span><i style="background:linear-gradient(90deg,#c2185b,#f0b429,#4f8ff7)"></i>Mission d'un spécialiste (brief → rapport)</span>
+      <span><i style="background:#3ddc84"></i>Word livré</span>
+    </div>
+  </div>
+</div>
+
+<div class="section grid2">
+  <div class="panel"><h2>Scorecard</h2><table class="kpi" id="kpi"></table></div>
+  <div class="panel"><h2>Leviers d'optimisation appliqués</h2><div class="levers" id="levers"></div></div>
+</div>
+
+<section class="debrief" id="debrief">
+  <h2>Debrief de mission — les blagues glissées dans le Word</h2>
+  <div class="banner">
+    <strong>MISSION ACCOMPLISHED</strong>
+    <p>Lignes écrites avec le skill <em>your-firm-voice</em> (3 touches d'humour maximum, jamais sur les risques)</p>
+  </div>
+  <div class="jokecols" id="jokecols"></div>
+  <div class="note">La v3 applique aussi le thème Avengers au <b>format</b> du Word via le skill pack-renderer : couverture S.H.I.E.L.D., bannière de héros par section, statuts 🟢🟡🔴 colorés, en-tête et pied de page.</div>
+</section>
+
+<script src="data.js"></script>
+<script>
+const NS = "http://www.w3.org/2000/svg";
+const RED = "#e23636", GOLD = "#f0b429", BLUE = "#4fc3f7", GREEN = "#3ddc84", MUTED = "#8a93a8";
+const LEAD = "Onboarding Lead";
+const HERO = {
+  "Onboarding Lead":        { hero: "Nick Fury",       role: "Onboarding Lead",  color: "#e23636", glyph: "★", x: 450, y: 300 },
+  "Recruiter":              { hero: "Black Widow",     role: "Recruiter",        color: "#c2185b", glyph: "⌛", x: 170, y: 120 },
+  "IT Provisioning":        { hero: "Iron Man",        role: "IT Provisioning",  color: "#f0b429", glyph: "⚙", x: 730, y: 120 },
+  "Onboarding Buddy Match": { hero: "Captain America", role: "Buddy Match",      color: "#4f8ff7", glyph: "✪", x: 170, y: 470 },
+  "Welcome Packet":         { hero: "Spider-Man",      role: "Welcome Packet",   color: "#e53935", glyph: "✱", x: 730, y: 470 },
+};
+const SPECS = Object.keys(HERO).filter(n => n !== LEAD);
+const DATA = window.SWARM || { runs: {} };
+const RUNS = DATA.runs;
+const $ = id => document.getElementById(id);
+const el = (tag, attrs, parent) => {
+  const n = document.createElementNS(NS, tag);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(n);
+  return n;
+};
+const fmtInt = n => (n == null ? "—" : Math.round(n).toLocaleString("fr-FR"));
+const fmtS = s => (s == null ? "—" : Math.round(s) + " s");
+const fmtUsd = v => (v == null ? "—" : "$" + v.toFixed(2));
+const short = (t, n = 200) => (!t ? "" : t.length > n ? t.slice(0, n) + "…" : t);
+const heroOf = n => (HERO[n] ? HERO[n].hero : n || "?");
+
+// ---------------------------------------------------------------- graph
+function makeGraph(svg, run, opts = {}) {
+  svg.innerHTML = "";
+  el("rect", { width: 900, height: 600, fill: "url(#hex)" }, svg);
+  const gE = el("g", {}, svg), gN = el("g", {}, svg), gF = el("g", {}, svg);
+  const nodes = {}, edges = {}, done = new Set();
+  let thinkingSince = null;
+  for (const [name, h] of Object.entries(HERO)) {
+    if (name !== LEAD) edges[name] = el("line", { class: "edge", x1: HERO[LEAD].x, y1: HERO[LEAD].y, x2: h.x, y2: h.y }, gE);
+    const g = el("g", { class: "node" + (name === LEAD ? " on" : ""), transform: `translate(${h.x},${h.y})` }, gN);
+    const r = name === LEAD ? 58 : 46;
+    el("circle", { class: "ring", r: r + 10, stroke: h.color }, g);
+    el("circle", { class: "disc", r }, g);
+    el("text", { class: "glyph" }, g).textContent = h.glyph;
+    el("text", { class: "hero", y: r + 30 }, g).textContent = h.hero;
+    const model = run.models && run.models[name];
+    el("text", { class: "role", y: r + 48 }, g).textContent = h.role + (model ? " · " + model : "");
+    const st = el("text", { class: "status", y: -(r + 20), fill: h.color }, g);
+    st.textContent = name === LEAD ? "Mission control" : "En attente";
+    nodes[name] = { g, st, h };
+  }
+  const setNode = (name, cls, status, color) => {
+    const n = nodes[name]; if (!n) return;
+    n.g.classList.add("on");
+    ["busy", "done"].forEach(c => n.g.classList.toggle(c, c === cls));
+    if (status) { n.st.textContent = status; n.st.setAttribute("fill", color || n.h.color); }
+  };
+  const pulse = (name, color) => {
+    const h = HERO[name]; if (!h) return;
+    const c = el("circle", { class: "pulse", cx: h.x, cy: h.y, r: 60, stroke: color }, gF);
+    setTimeout(() => c.remove(), 1000);
+  };
+  const fly = (from, to, color) => {
+    const a = HERO[from], b = HERO[to]; if (!a || !b) return;
+    for (let k = 0; k < 3; k++) {
+      const c = el("circle", { r: 8 - k * 2, fill: color, opacity: 1 - k * .3, filter: "url(#glow)", cx: a.x, cy: a.y }, gF);
+      const t0 = performance.now() + k * 70, dur = 900;
+      const step = now => {
+        const p = Math.max(0, Math.min(1, (now - t0) / dur));
+        const e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        c.setAttribute("cx", a.x + (b.x - a.x) * e); c.setAttribute("cy", a.y + (b.y - a.y) * e);
+        if (p < 1) requestAnimationFrame(step); else { c.remove(); if (k === 0) pulse(to, color); }
+      };
+      requestAnimationFrame(step);
+    }
+  };
+  const edge = (name, cls) => { const e = edges[name]; if (e) e.setAttribute("class", "edge" + (cls ? " " + cls : "")); };
+  const log = (cls, who, txt) => {
+    if (opts.feed) {
+      const d = document.createElement("div"); d.className = "entry " + cls;
+      const w = document.createElement("div"); w.className = "who"; w.textContent = who;
+      const t = document.createElement("div"); t.className = "txt"; t.textContent = txt || "";
+      d.append(w, t); opts.feed.appendChild(d); opts.feed.scrollTop = opts.feed.scrollHeight;
+    }
+    if (opts.ticker) opts.ticker.textContent = who + (txt ? " — " + txt : "");
+  };
+  return {
+    apply(e) {
+      switch (e.type) {
+        case "user.message":
+          pulse(LEAD, BLUE); log("sys", "Briefing reçu", `Message initial de ${fmtInt(e.len)} caractères`); break;
+        case "span.model_request_start":
+          thinkingSince = e.o; setNode(LEAD, "busy", "✍ Opus réfléchit…", GOLD); break;
+        case "span.model_request_end": {
+          thinkingSince = null;
+          setNode(LEAD, null, `+${fmtInt(e.out)} tokens Opus`, GOLD);
+          const d = e.o - (e.start == null ? e.o : e.start);
+          if (d >= 15) log("think", "Nick Fury a rédigé", `${fmtInt(e.out)} tokens en ${Math.round(d)} s`);
+          break;
+        }
+        case "session.thread_created":
+          setNode(e.agent, null, "Recruté", BLUE); log("sys", "Avenger recruté", heroOf(e.agent)); break;
+        case "agent.thread_message_sent":
+          edge(e.to, "out"); fly(LEAD, e.to, RED);
+          log("out", `Fury → ${heroOf(e.to)}`, `Brief de ${fmtInt(e.len || 0)} car. — ${short(e.text, 160)}`); break;
+        case "session.thread_status_running":
+          if (e.agent && e.agent !== LEAD && !done.has(e.agent)) setNode(e.agent, "busy", "En mission"); break;
+        case "session.thread_status_idle":
+          if (e.agent === LEAD) { if (thinkingSince === null) setNode(LEAD, null, "⏳ Attend les rapports", MUTED); }
+          else if (e.agent) { done.add(e.agent); setNode(e.agent, "done", "Rapport transmis", GOLD); }
+          break;
+        case "agent.thread_message_received":
+          done.add(e.from); edge(e.from, "back"); fly(e.from, LEAD, GOLD);
+          setTimeout(() => { setNode(e.from, "done", "Rapport transmis", GOLD); edge(e.from, null); }, 900);
+          log("back", `${heroOf(e.from)} → Fury`, short(e.text)); break;
+        case "agent.tool_use":
+          pulse(LEAD, BLUE); log("tool", `Gadget : ${e.tool || "?"}`, e.detail || ""); break;
+        case "agent.message":
+          if (e.text) log("sys", "Nick Fury", short(e.text, 240)); break;
+        case "session.status_idle":
+          thinkingSince = null; setNode(LEAD, "done", "Mission accomplie", GREEN);
+          log("win", "Mission accomplie", `Word livré à ${fmtS(e.o)}`); break;
+      }
+    },
+    tick(t) {
+      if (thinkingSince !== null) nodes[LEAD].st.textContent = `✍ Opus réfléchit… ${Math.max(0, Math.round(t - thinkingSince))} s`;
+    },
+  };
+}
+
+function phaseOf(run, t) {
+  const k = run.kpi;
+  if (t >= k.total_s) return "Mission accomplie ✓";
+  if (t < k.first_delegation_s) return "Briefing de Fury";
+  if (t < k.last_reply_s) {
+    const n = Object.values(run.specialists).filter(s => s.end != null && s.end <= t).length;
+    return `Avengers en mission (${n}/4 rapports)`;
+  }
+  return "Synthèse & rendu du Word";
+}
+
+// ---------------------------------------------------------------- player (shared clock = real seconds of the runs)
+const P = { t: 0, speed: 10, playing: false, last: 0, slots: [], maxT: 1 };
+function step(s) {
+  const ev = s.run.events;
+  while (s.i < ev.length && ev[s.i].o <= P.t) { s.graph.apply(ev[s.i]); s.i++; }
+  s.graph.tick(P.t);
+  if (s.clock) s.clock.textContent = fmtS(Math.min(P.t, s.run.kpi.total_s));
+  if (s.phase) s.phase.textContent = phaseOf(s.run, P.t);
+  if (!s.done && s.i >= ev.length) { s.done = true; if (s.onDone) s.onDone(); }
+}
+function frame(now) {
+  if (!P.playing) return;
+  const dt = Math.min(0.1, (now - P.last) / 1000); P.last = now;
+  P.t += dt * P.speed;
+  P.slots.forEach(step);
+  drawPlayhead();
+  $("progress").style.width = Math.min(100, (P.t / P.maxT) * 100) + "%";
+  $("clockhint").textContent = fmtS(Math.min(P.t, P.maxT)) + " de mission";
+  if (P.slots.every(s => s.done)) { stop(); setTimeout(showDebrief, 900); return; }
+  requestAnimationFrame(frame);
+}
+function stop() { P.playing = false; $("play").textContent = "▶ Avengers, rassemblement !"; }
+function play() {
+  if (P.playing) { stop(); $("play").textContent = "▶ Reprendre"; return; }
+  if (P.slots.length && P.slots.every(s => s.done)) setMode(mode);
+  P.playing = true; P.last = performance.now(); $("play").textContent = "⏸ Pause";
+  requestAnimationFrame(frame);
+}
+
+let mode = RUNS.after ? "race" : "before";
+function setMode(m) {
+  mode = m; stop(); P.t = 0; P.slots = [];
+  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b.dataset.mode === m));
+  $("race-view").classList.toggle("show", m === "race");
+  $("single-view").classList.toggle("show", m !== "race");
+  $("debrief").classList.remove("show");
+  if (m === "race") {
+    for (const key of ["before", "after"]) {
+      const run = RUNS[key], box = $("arena-" + key);
+      const fin = box.querySelector(".finish"); fin.classList.remove("show");
+      const graph = makeGraph(box.querySelector("svg"), run, { ticker: box.querySelector(".ticker") });
+      P.slots.push({
+        run, graph, i: 0, done: false, clock: box.querySelector(".clock"), phase: box.querySelector(".phase"),
+        onDone() {
+          fin.innerHTML = `<strong>MISSION ACCOMPLIE</strong><span>${fmtS(run.kpi.total_s)}</span><em>${key === "after" ? "version optimisée" : "version d'origine"}</em>`;
+          fin.classList.add("show");
+        },
+      });
+    }
+  } else {
+    const run = RUNS[m];
+    $("feed").innerHTML = "";
+    $("single-badge").className = "badge " + m;
+    $("single-badge").textContent = m === "after" ? "Après · v3 optimisé" : "Avant · v2";
+    const graph = makeGraph($("graph"), run, { feed: $("feed") });
+    P.slots.push({ run, graph, i: 0, done: false, clock: $("single-clock"), phase: $("single-phase") });
+  }
+  P.maxT = Math.max(...P.slots.map(s => s.run.kpi.total_s));
+  P.slots.forEach(step);
+  drawPlayhead();
+  $("progress").style.width = "0";
+  $("clockhint").textContent = "0 s de mission";
+}
+
+// ---------------------------------------------------------------- gantt (same time scale for both runs)
+let ganttX = null, playhead = null;
+function drawGantt() {
+  const svg = $("gantt"); svg.innerHTML = "";
+  const list = [["before", "Avant · v2", RUNS.before], ["after", "Après · v3 optimisé", RUNS.after]].filter(r => r[2]);
+  if (!list.length) return;
+  const maxT = Math.max(...list.map(r => r[2].kpi.total_s)) * 1.04;
+  const W = 1100, L = 250, R = 20, rowH = 26, top = 24;
+  const x = t => L + (W - L - R) * Math.max(0, Math.min(t, maxT)) / maxT;
+  const grid = el("g", {}, svg);
+  let y = top + 14;
+  const names = [LEAD, ...SPECS];
+  for (const [key, title, run] of list) {
+    const k = run.kpi;
+    el("text", { x: 8, y: y + 10, class: "g-title " + key }, svg).textContent = `${title} — ${fmtS(k.total_s)}`;
+    y += 20;
+    const y0 = y;
+    for (const name of names) {
+      const h = HERO[name], model = (run.models && run.models[name]) || "";
+      el("rect", { x: L, y: y + 2, width: W - L - R, height: rowH - 4, class: "g-row" }, svg);
+      const lbl = el("text", { x: 8, y: y + rowH / 2 + 4, class: "g-label" }, svg);
+      lbl.textContent = h.hero + " ";
+      const ts = el("tspan", {}, lbl); ts.textContent = "· " + model;
+      if (name === LEAD) {
+        for (const r of k.coord_requests) {
+          const w = Math.max(2, x(r.end) - x(r.start));
+          const rect = el("rect", { x: x(r.start), y: y + 4, width: w, height: rowH - 8, rx: 2, fill: RED,
+            opacity: (0.35 + 0.65 * Math.min(1, r.out / 4000)).toFixed(2) }, svg);
+          el("title", {}, rect).textContent = `Requête Opus : ${Math.round(r.end - r.start)} s, ${r.out} tokens écrits`;
+          if (w > 90) el("text", { x: x(r.start) + 6, y: y + rowH / 2 + 4, class: "g-in" }, svg).textContent = `${Math.round(r.end - r.start)} s · ${fmtInt(r.out)} tok`;
+        }
+        for (const e of run.events) if (e.type === "agent.tool_use") el("rect", { x: x(e.o), y: y + rowH - 7, width: 2, height: 6, fill: BLUE }, svg);
+      } else {
+        const s = run.specialists[name];
+        if (s && s.start != null && s.end != null) {
+          const bx = x(s.start), w = Math.max(2, x(s.end) - bx);
+          const rect = el("rect", { x: bx, y: y + 5, width: w, height: rowH - 10, rx: 3, fill: h.color, opacity: .9 }, svg);
+          el("title", {}, rect).textContent = `${h.hero} : brief à ${fmtS(s.start)}, rapport à ${fmtS(s.end)}`;
+          el("text", { x: bx + w + 6, y: y + rowH / 2 + 4, class: "g-val" }, svg).textContent = fmtS(s.dur);
+        }
+      }
+      y += rowH;
+    }
+    el("line", { x1: x(k.total_s), x2: x(k.total_s), y1: y0 - 2, y2: y, class: "g-finish" }, svg);
+    el("text", { x: Math.min(x(k.total_s) + 6, W - 70), y: y0 + 12, class: "g-finish-t" }, svg).textContent = "🏁 " + fmtS(k.total_s);
+    y += 22;
+  }
+  const stepT = maxT > 400 ? 60 : maxT > 150 ? 30 : 10;
+  for (let t = 0; t <= maxT; t += stepT) {
+    el("line", { x1: x(t), x2: x(t), y1: top, y2: y - 16, class: "g-grid" }, grid);
+    el("text", { x: x(t), y: top - 8, class: "g-axis" }, grid).textContent = t + " s";
+  }
+  playhead = el("line", { x1: L, x2: L, y1: top, y2: y - 16, class: "g-playhead" }, svg);
+  svg.setAttribute("viewBox", `0 0 ${W} ${y}`);
+  ganttX = x;
+}
+function drawPlayhead() {
+  if (!playhead) return;
+  const X = ganttX(P.t);
+  playhead.setAttribute("x1", X); playhead.setAttribute("x2", X);
+}
+
+// ---------------------------------------------------------------- scorecard + levers
+function gain(b, a, neutral) {
+  if (b == null || a == null || !b) return { txt: "—", cls: "neutral" };
+  const pct = Math.round(((a - b) / b) * 100);
+  let txt = (pct > 0 ? "+" : pct < 0 ? "−" : "") + Math.abs(pct) + " %";
+  if (!neutral && a > 0 && b / a >= 1.5) txt += " · ×" + (b / a).toFixed(1).replace(".", ",");
+  return { txt, cls: neutral ? "neutral" : a < b ? "good" : a > b ? "bad" : "neutral" };
+}
+const KPI_ROWS = [
+  { label: "⏱ Durée totale de la mission", get: k => k.total_s, fmt: fmtS, hero: true },
+  { label: "⚡ 1er ordre de mission envoyé", get: k => k.first_delegation_s, fmt: fmtS },
+  { label: "🐢 Spécialiste le plus lent", get: k => k.critical.dur, fmt: fmtS, note: k => heroOf(k.critical.name) },
+  { label: "🖨 Synthèse + Word (après le dernier rapport)", get: k => k.synthesis_s, fmt: fmtS },
+  { label: "📨 Message initial", get: k => k.user_message_chars, fmt: v => fmtInt(v) + " car." },
+  { label: "📎 Taille moyenne d'un brief", get: k => k.brief_chars_avg, fmt: v => fmtInt(v) + " car." },
+  { label: "✍ Tokens écrits par Fury (Opus)", get: k => k.coord_output_tokens, fmt: fmtInt },
+  { label: "🧮 Tokens écrits (toute l'équipe)", get: k => k.output_tokens, fmt: fmtInt },
+  { label: "🛠 Appels d'outils de Fury", get: k => k.tool_calls, fmt: fmtInt },
+  { label: "💰 Coût catalogue de la session", get: k => k.cost_usd, fmt: fmtUsd },
+  { label: "📄 Mots dans le Word", get: k => k.words, fmt: fmtInt, neutral: true },
+];
+const LEVERS = [
+  { ico: "⚡", title: "Fan-out immédiat, chemins connus", text: "Fury délègue dès sa première réponse ; tous les chemins sont dans son prompt, plus d'exploration du filesystem.", get: k => k.first_delegation_s, fmt: fmtS, unit: "1er ordre" },
+  { ico: "📎", title: "Contexte par référence (Files API)", text: "Profil et buddy pool montés dans /mnt/session/uploads : les briefs pointent vers les fichiers au lieu de recopier le profil 4 fois.", get: k => k.brief_chars_avg, fmt: v => fmtInt(v) + " car.", unit: "brief moyen" },
+  { ico: "🎯", title: "Budgets de sortie + outils minimaux", text: "Format imposé par spécialiste (160 à 380 mots, tableaux) et seulement read / write / bash : pas de web, pas de détour.", get: k => k.critical.dur, fmt: fmtS, unit: "plus lent" },
+  { ico: "🧠", title: "Routage de modèles", text: "Haiku 4.5 pour les rôles « checklist » (Recruiter, Buddy), Sonnet 4.6 pour IT et Welcome, Opus 4.7 réservé à l'orchestration.", get: k => k.cost_usd, fmt: fmtUsd, unit: "coût" },
+  { ico: "🧩", title: "Sections écrites en parallèle", text: "Chaque spécialiste écrit sa section du Word ; Fury ne rédige plus que le résumé (280 mots max).", get: k => k.coord_output_tokens, fmt: fmtInt, unit: "tokens Opus" },
+  { ico: "🖨", title: "Rendu Word déterministe (skill pack-renderer)", text: "Un script Node assemble les sections et applique le thème Avengers : le LLM n'écrit plus de code docx.", get: k => k.synthesis_s, fmt: fmtS, unit: "synthèse + Word" },
+];
+function drawScorecard() {
+  const b = RUNS.before && RUNS.before.kpi, a = RUNS.after && RUNS.after.kpi;
+  const t = $("kpi");
+  t.innerHTML = "<tr><th>Indicateur</th><th>Avant · v2</th><th>Après · v3</th><th>Écart</th></tr>";
+  for (const r of KPI_ROWS) {
+    const vb = b ? r.get(b) : null, va = a ? r.get(a) : null, g = gain(vb, va, r.neutral);
+    const tr = document.createElement("tr"); if (r.hero) tr.className = "hero-row";
+    const cells = [r.label, r.fmt(vb), r.fmt(va), g.txt];
+    cells.forEach((c, i) => {
+      const td = document.createElement("td"); td.textContent = c;
+      if (i === 3) td.className = g.cls;
+      if (r.note && i === 1 && b) { const s = document.createElement("small"); s.textContent = r.note(b); td.appendChild(s); }
+      if (r.note && i === 2 && a) { const s = document.createElement("small"); s.textContent = r.note(a); td.appendChild(s); }
+      tr.appendChild(td);
+    });
+    t.appendChild(tr);
+  }
+  const box = $("levers"); box.innerHTML = "";
+  for (const l of LEVERS) {
+    const vb = b ? l.get(b) : null, va = a ? l.get(a) : null, g = gain(vb, va);
+    const d = document.createElement("div"); d.className = "lever";
+    d.innerHTML = `<div class="ico"></div><div><b></b><p></p></div><div class="m"><span></span><div></div><div></div></div>`;
+    d.querySelector(".ico").textContent = l.ico;
+    d.querySelector("b").textContent = l.title;
+    d.querySelector("p").textContent = l.text;
+    const m = d.querySelectorAll(".m > div");
+    d.querySelector(".m span").textContent = l.unit;
+    m[0].textContent = `${l.fmt(vb)} → ${l.fmt(va)}`;
+    m[1].textContent = g.txt; m[1].className = g.cls;
+    box.appendChild(d);
+  }
+}
+
+// ---------------------------------------------------------------- debrief
+function showDebrief() {
+  const cols = $("jokecols"); cols.innerHTML = "";
+  const re = /(four specialists, one mission|one mission|missions?|assembled|assemble|no capes? required|capes?|runbook|heroes|hero|avengers?)/gi;
+  for (const [key, title] of [["before", "Avant · v2"], ["after", "Après · v3 optimisé"]]) {
+    const run = RUNS[key]; if (!run) continue;
+    const col = document.createElement("div");
+    const h = document.createElement("h3"); h.textContent = `${title} — ${run.jokes.length} passage(s)`;
+    h.style.color = key === "after" ? GREEN : "#ff8a80";
+    col.appendChild(h);
+    if (!run.jokes.length) {
+      const j = document.createElement("div"); j.className = "joke";
+      j.innerHTML = "<blockquote>Aucune ligne au registre Avengers dans le texte de ce Word.</blockquote>";
+      col.appendChild(j);
+    }
+    run.jokes.forEach((txt, k) => {
+      const j = document.createElement("div"); j.className = "joke";
+      const safe = txt.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+      j.innerHTML = `<div class="tag">Easter egg #${k + 1}</div><blockquote>« ${safe.replace(re, "<mark>$1</mark>")} »</blockquote>`;
+      col.appendChild(j);
+    });
+    cols.appendChild(col);
+  }
+  $("debrief").classList.add("show");
+  $("debrief").scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------------------------------------------------------------- boot
+document.querySelectorAll(".tab").forEach(b => {
+  if (!RUNS[b.dataset.mode === "race" ? "after" : b.dataset.mode]) b.disabled = true;
+  b.onclick = () => setMode(b.dataset.mode);
+});
+$("play").onclick = play;
+$("restart").onclick = () => { setMode(mode); play(); };
+$("speed").onchange = e => { P.speed = +e.target.value; };
+$("skip").onclick = showDebrief;
+drawGantt();
+drawScorecard();
+const params = new URLSearchParams(location.search);
+if (params.get("mode") && (params.get("mode") === "race" ? RUNS.after : RUNS[params.get("mode")])) mode = params.get("mode");
+setMode(mode);
+// Demo helper: index.html?autoplay=20 starts the replay at x20 real time.
+if (params.has("autoplay")) {
+  P.speed = +params.get("autoplay") || 10;
+  if ([...$("speed").options].some(o => +o.value === P.speed)) $("speed").value = String(P.speed);
+  play();
+}
+</script>
+</body>
+</html>
